@@ -83,7 +83,7 @@ dialog label{font-size:13px;color:#334155;display:block;margin:8px 0 4px}
 <script>
 (async()=>{
 const SBURL="https://kpdvdtpvhmdshwtlhmri.supabase.co",KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtwZHZkdHB2aG1kc2h3dGxobXJpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODIyNDk2MDcsImV4cCI6MjA5NzgyNTYwN30.At4Qas5f47gP1pYMJXQQ1C4rmFXbAYaqtRLdZch0vV4";
-const PROP=new URLSearchParams(location.search).get("p")==="2"?2:1;
+const PROP=({"2":2,"3":3})[new URLSearchParams(location.search).get("p")]||1;
 let ROUTE_=null;
 for(let tries=0;tries<3&&!ROUTE_;tries++){try{const ctl=new AbortController();setTimeout(()=>ctl.abort(),8000);
  const rr=await fetch(SBURL+"/rest/v1/orga_routes?prop=in.("+PROP+","+(100+PROP)+")&select=prop,data",{headers:{apikey:KEY,Authorization:"Bearer "+KEY},signal:ctl.signal,cache:"no-store"});
@@ -108,7 +108,7 @@ const MARKS=[{p:[48.828783,2.402128],t:"A",l:"Départ et arrivée : 195 rue de P
 for(const m of MARKS) L.marker(m.p,{icon:L.divIcon({className:"",html:'<div class="pin">'+m.t+'</div>',iconSize:[24,24],iconAnchor:[12,12]}),zIndexOffset:500}).addTo(map).bindPopup(m.l);
 $("sum").textContent=(ROUTE.aller.km+ROUTE.retour.km).toFixed(1)+" km · aller "+ROUTE.aller.km.toFixed(1)+" km · retour "+ROUTE.retour.km.toFixed(1)+" km";
 const P=$("panel");
-const other=document.createElement("a");other.className="sw2";other.href=PROP===2?"./":"./?p=2";other.textContent=PROP===2?"Voir la proposition 1":"Voir la proposition 2";P.append(other);
+for(const k of [1,2,3]){if(k===PROP)continue;const other=document.createElement("a");other.className="sw2";other.style.marginRight="14px";other.href=k===1?"./":"./?p="+k;other.textContent="Voir la proposition "+k;P.append(other);}
 const lg=document.createElement("div");lg.className="leg";lg.innerHTML='<span><span class="sw" style="background:'+AL+'"></span>Aller</span><span><span class="sw" style="background:'+RE+'"></span>Retour (pointillés)</span><span><span class="sw" style="background:#16a34a"></span>Position en direct</span>';P.append(lg);
 for(const [t,s] of [["Aller",ROUTE.aller],["Retour",ROUTE.retour]]){const h=document.createElement("h2");h.textContent=t;const ol=document.createElement("ol");for(const n of s.n){const li=document.createElement("li");li.textContent=n;ol.append(li);}P.append(h,ol);}
 
