@@ -343,8 +343,11 @@ function segAfter(leg,at){const g=leg.g,w=leg.w;let ci=0,cd=1e12;g.forEach((q,i)
 function eInsert(ll){if(ED.busy)return;const leg=ED[ED.cur],p=[ll.lat,ll.lng],k=segAfter(leg,p);const nw=clone(leg.w);nw.splice(k+1,0,[p[0],p[1],leg.w[k][2]||0]);eApply(nw);}
 // "Ajouter" : on insère le point là où le détour est le plus court, le reste du parcours est conservé
 function addBest(w,p){let bk=0,bc=1e12;for(let i=0;i<w.length-1;i++){const c=hav(w[i],p)+hav(p,w[i+1])-hav(w[i],w[i+1]);if(c<bc){bc=c;bk=i;}}w.splice(bk+1,0,[p[0],p[1],w[bk][2]||0]);return w;}
-async function geocode(q){const qs="?q="+encodeURIComponent(q)+"&limit=1&lat=48.82&lon=2.43";
- for(const u of ["https://data.geopf.fr/geocodage/search","https://api-adresse.data.gouv.fr/search/"]){try{const j=await (await fetch(u+qs)).json();const f=j.features&&j.features[0];if(f)return {p:[f.geometry.coordinates[1],f.geometry.coordinates[0]],label:f.properties.label};}catch(e){}}return null;}
+// adresses de Charenton / Saint-Maurice et alentours uniquement (rayon 4,5 km)
+async function geocode(q){const qs="?q="+encodeURIComponent(q)+"&limit=10&lat=48.822&lon=2.43";
+ for(const u of ["https://data.geopf.fr/geocodage/search","https://api-adresse.data.gouv.fr/search/"]){try{const j=await (await fetch(u+qs)).json();
+  for(const f of j.features||[]){const p=[f.geometry.coordinates[1],f.geometry.coordinates[0]];if(hav(p,[48.822,2.43])<4500)return {p,label:f.properties.label};}
+  if(j.features)return null;}catch(e){}}return null;}
 function eMode(m){ED.mode=m;$("emM").classList.toggle("sel",m==="mod");$("emA").classList.toggle("sel",m==="add");$("eadd").classList.toggle("on",m==="add");
  $("ehelp").textContent=m==="add"?"Écrivez une ou plusieurs adresses, ou touchez la carte à l'endroit voulu : le parcours y fera un passage et reprendra ensuite son trajet.":"Glissez un point blanc pour déplacer le passage · glissez un point jaune (virage) pour faire passer ailleurs · touchez le trait pour ajouter un point · touchez un point blanc pour le supprimer. Points rouges : tronçons forcés (sens interdit autorisé).";
  eRender();}
@@ -367,7 +370,7 @@ $("ef").onsubmit=async e=>{e.preventDefault();const c=$("ecode").value.trim();if
 $("emM").onclick=()=>{if(!ED.busy)eMode("mod");};$("emA").onclick=()=>{if(!ED.busy)eMode("add");};
 $("eaddGo").onclick=async()=>{if(ED.busy)return;const lines=$("eaddr").value.split("\n").map(x=>x.trim()).filter(Boolean);if(!lines.length){eStat("Écrivez au moins une adresse.");return;}
  eStat("Recherche des adresses…");const w=clone(ED[ED.cur].w),ok=[],ko=[];
- for(const q of lines){const r=await geocode(q);if(r&&hav(r.p,[48.82,2.43])<8000){addBest(w,r.p);ok.push(r.label);}else ko.push(q);}
+ for(const q of lines){const r=await geocode(q);if(r){addBest(w,r.p);ok.push(r.label);}else ko.push(q);}
  if(!ok.length){eStat("Adresse introuvable : "+ko.join(" ; "));return;}
  await eApply(w);$("eaddr").value=ko.join("\n");
  eStat("Ajouté : "+ok.join(" ; ")+(ko.length?" — introuvable : "+ko.join(" ; "):"")+" · "+eSum());};
